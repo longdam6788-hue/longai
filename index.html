@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS • AI Siêu Việt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap');
+        
+        :root {
+            --primary: 59 130 246;
+        }
+        
+        * {
+            transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .title-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+        }
+
+        .chat-container {
+            scrollbar-width: thin;
+            scrollbar-color: rgb(59 130 246) #1f2937;
+        }
+        
+        .message-bubble {
+            max-width: 85%;
+            padding: 16px 20px;
+            border-radius: 20px;
+            position: relative;
+        }
+        
+        .user-bubble {
+            background: linear-gradient(135deg, rgb(59 130 246), rgb(37 99 235));
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .ai-bubble {
+            background: rgba(31, 41, 55, 0.9);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-bottom-left-radius: 4px;
+        }
+
+        .typing {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .typing-dot {
+            height: 6px;
+            width: 6px;
+            background: #60a5fa;
+            border-radius: 50%;
+            animation: typingBounce 1.2s infinite;
+        }
+        
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-6px); }
+        }
+        
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particleFloat 8s linear infinite;
+        }
+        
+        @keyframes particleFloat {
+            0% { transform: translateY(100vh) scale(1); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.8; }
+            100% { transform: translateY(-100vh) scale(0.5); opacity: 0; }
+        }
+
+        .sidebar-link {
+            position: relative;
+        }
+        
+        .sidebar-link:after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -2px;
+            left: 0;
+            background: rgb(59 130 246);
+            transition: all 0.3s;
+        }
+        
+        .sidebar-link:hover:after {
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200 overflow-hidden">
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <div class="w-72 bg-zinc-900 border-r border-zinc-800 flex flex-col">
+            <!-- Header -->
+            <div class="p-6 border-b border-zinc-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center text-2xl shadow-lg shadow-blue-500/50">
+                        ✨
+                    </div>
+                    <div>
+                        <h1 class="title-font text-3xl font-bold tracking-tighter">NEXUS</h1>
+                        <p class="text-xs text-blue-400 -mt-1">AI SIÊU VIỆT</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- New Chat -->
+            <div class="p-4">
+                <button onclick="newChat()" 
+                        class="w-full flex items-center justify-center gap-3 bg-white text-zinc-900 hover:bg-zinc-100 py-4 px-6 rounded-3xl font-semibold text-lg shadow-xl shadow-blue-500/20">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Cuộc trò chuyện mới</span>
+                </button>
+            </div>
+
+            <!-- History -->
+            <div class="flex-1 overflow-y-auto chat-container px-4 space-y-1" id="history-list">
+                <!-- JS will populate -->
+            </div>
+
+            <!-- Footer -->
+            <div class="p-6 border-t border-zinc-800 space-y-6">
+                <div class="flex items-center gap-4 text-sm">
+                    <div class="flex-1">
+                        <div class="text-zinc-400 text-xs mb-1">Mô hình</div>
+                        <select id="model-select" onchange="changeModel()" 
+                                class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500">
+                            <option value="nexus-pro">NEXUS Pro (Default)</option>
+                            <option value="nexus-ultra">NEXUS Ultra</option>
+                            <option value="nexus-vision">NEXUS Vision</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="toggleSettings()" 
+                            class="flex-1 flex items-center justify-center gap-2 py-3 bg-zinc-800 hover:bg-zinc-700 rounded-3xl text-sm">
+                        <i class="fa-solid fa-cog"></i>
+                        Cài đặt
+                    </button>
+                    <button onclick="clearAll()" 
+                            class="flex-1 flex items-center justify-center gap-2 py-3 bg-zinc-800 hover:bg-red-950 hover:text-red-400 rounded-3xl text-sm">
+                        <i class="fa-solid fa-trash"></i>
+                        Xóa hết
+                    </button>
+                </div>
+
+                <div class="text-center text-xs text-zinc-500">
+                    Made with ❤️ by Grok • 2026
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Chat Area -->
+        <div class="flex-1 flex flex-col">
+            <!-- Top Bar -->
+            <div class="h-16 border-b border-zinc-800 bg-zinc-900/80 backdrop-blur-xl flex items-center px-8 justify-between z-50">
+                <div class="flex items-center gap-4">
+                    <div id="current-chat-title" class="font-semibold text-lg">Cuộc trò chuyện mới</div>
+                </div>
+                
+                <div class="flex items-center gap-6">
+                    <div class="flex items-center gap-2 bg-zinc-800 rounded-3xl px-4 py-1.5 text-sm">
+                        <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                        <span class="text-green-400">Trực tuyến</span>
+                    </div>
+                    
+                    <button onclick="toggleVoice()" 
+                            class="w-9 h-9 flex items-center justify-center hover:bg-zinc-800 rounded-2xl text-xl">
+                        <i class="fa-solid fa-microphone"></i>
+                    </button>
+                    
+                    <div class="flex items-center gap-3 pl-6 border-l border-zinc-700">
+                        <div class="text-right">
+                            <div class="text-sm font-medium">Bạn</div>
+                            <div class="text-xs text-zinc-500">Premium</div>
+                        </div>
+                        <div class="w-9 h-9 bg-gradient-to-br from-purple-400 to-pink-400 rounded-2xl flex items-center justify-center text-xl">
+                            👤
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages -->
+            <div id="chat-messages" 
+                 class="flex-1 overflow-y-auto chat-container p-8 space-y-10 bg-[radial-gradient(#27272a_1px,transparent_1px)] bg-[length:50px_50px]">
+                <!-- Welcome Message -->
+                <div class="max-w-3xl mx-auto text-center pt-12">
+                    <div class="inline-flex items-center gap-2 bg-zinc-900 border border-blue-500/30 text-blue-400 text-sm px-6 py-3 rounded-3xl mb-8">
+                        <i class="fa-solid fa-sparkles"></i>
+                        <span>NEXUS Pro • Phiên bản 2.4.1</span>
+                    </div>
+                    
+                    <h1 class="title-font text-6xl font-bold tracking-tighter mb-4 bg-gradient-to-r from-white via-blue-300 to-purple-300 bg-clip-text text-transparent">
+                        Xin chào! Tôi là NEXUS
+                    </h1>
+                    <p class="text-xl text-zinc-400 max-w-md mx-auto">
+                        Trợ lý AI thông minh nhất Việt Nam.<br>
+                        Hỏi tôi bất cứ điều gì.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-8 bg-zinc-900 border-t border-zinc-800">
+                <div class="max-w-4xl mx-auto">
+                    <div class="relative">
+                        <textarea id="user-input" rows="1"
+                            class="w-full bg-zinc-800 border border-zinc-700 focus:border-blue-500 rounded-3xl px-8 py-6 text-lg resize-none focus:outline-none shadow-2xl shadow-black/50"
+                            placeholder="Nhập tin nhắn của bạn... (Shift + Enter để xuống dòng)"
+                            onkeydown="if(event.key === 'Enter' && !event.shiftKey){ event.preventDefault(); sendMessage(); }"></textarea>
+                        
+                        <button onclick="sendMessage()" 
+                                class="absolute right-4 bottom-4 w-12 h-12 bg-blue-600 hover:bg-blue-500 rounded-2xl flex items-center justify-center text-2xl shadow-lg">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="text-center text-xs text-zinc-500 mt-4 flex items-center justify-center gap-5">
+                        <div>NEXUS có thể mắc lỗi. Hãy kiểm tra thông tin quan trọng.</div>
+                        <div onclick="showExamples()" class="cursor-pointer hover:text-blue-400 flex items-center gap-1">
+                            <i class="fa-solid fa-lightbulb"></i>
+                            <span>Gợi ý</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Sidebar -->
+        <div class="w-80 border-l border-zinc-800 bg-zinc-900 flex flex-col hidden lg:flex">
+            <div class="p-6">
+                <h3 class="uppercase text-xs tracking-widest text-zinc-500 mb-4">Công cụ</h3>
+                
+                <div class="space-y-2">
+                    <div onclick="useTool(this)" class="tool-item p-4 hover:bg-zinc-800 rounded-3xl cursor-pointer flex gap-4 items-center">
+                        <div class="text-3xl">📊</div>
+                        <div>
+                            <div class="font-semibold">Phân tích dữ liệu</div>
+                            <div class="text-xs text-zinc-400">Tạo biểu đồ, thống kê</div>
+                        </div>
+                    </div>
+                    
+                    <div onclick="useTool(this)" class="tool-item p-4 hover:bg-zinc-800 rounded-3xl cursor-pointer flex gap-4 items-center">
+                        <div class="text-3xl">🖼️</div>
+                        <div>
+                            <div class="font-semibold">Tạo hình ảnh</div>
+                            <div class="text-xs text-zinc-400">DALL·E style</div>
+                        </div>
+                    </div>
+                    
+                    <div onclick="useTool(this)" class="tool-item p-4 hover:bg-zinc-800 rounded-3xl cursor-pointer flex gap-4 items-center">
+                        <div class="text-3xl">🔍</div>
+                        <div>
+                            <div class="font-semibold">Tìm kiếm web</div>
+                            <div class="text-xs text-zinc-400">Thông tin thời gian thực</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Memory -->
+            <div class="mt-auto p-6 border-t border-zinc-800">
+                <h3 class="uppercase text-xs tracking-widest text-zinc-500 mb-3">Bộ nhớ gần đây</h3>
+                <div id="memory-list" class="text-sm space-y-4 text-zinc-400">
+                    <!-- JS populated -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-xl flex items-center justify-center z-[100]">
+        <div class="glass border border-zinc-700 rounded-3xl w-full max-w-lg mx-4">
+            <div class="p-8">
+                <h2 class="text-2xl font-bold mb-8">Cài đặt NEXUS</h2>
+                
+                <div class="space-y-8">
+                    <div>
+                        <label class="block text-sm mb-3">Nhiệt độ sáng tạo</label>
+                        <input type="range" min="0" max="100" value="70" class="w-full accent-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm mb-3">Ngôn ngữ chính</label>
+                        <select class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4">
+                            <option>Tiếng Việt</option>
+                            <option>Tiếng Anh</option>
+                            <option>Đa ngôn ngữ</option>
+                        </select>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="toggleDarkMode()" 
+                                class="py-6 bg-zinc-800 hover:bg-zinc-700 rounded-3xl text-center">
+                            Chuyển Dark/Light
+                        </button>
+                        <button onclick="hideSettings()" 
+                                class="py-6 bg-blue-600 hover:bg-blue-500 rounded-3xl text-center">
+                            Đóng
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Examples Modal -->
+    <div id="examples-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-xl flex items-center justify-center z-[100]">
+        <div class="glass border border-zinc-700 rounded-3xl w-full max-w-2xl mx-4 p-8">
+            <h2 class="text-3xl font-bold mb-8 text-center">Bạn muốn hỏi gì hôm nay?</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="example-prompts">
+                <!-- JS populated -->
+            </div>
+            <button onclick="hideExamples()" 
+                    class="mt-8 w-full py-4 text-zinc-400 hover:text-white">Đóng</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== DATA & STATE ====================
+        let conversations = [];
+        let currentConversationId = null;
+        let currentModel = "nexus-pro";
+        
+        // Sample responses for demo (in real app, connect to API)
+        const sampleResponses = {
+            "hello": "Xin chào! Rất vui được gặp bạn. Hôm nay bạn thế nào?",
+            "thời tiết": "Hiện tại ở Hà Nội đang 26°C, trời nhiều mây. Bạn đang ở đâu?",
+            "default": "Tôi đã hiểu câu hỏi của bạn. Để trả lời chính xác nhất, bạn có thể cung cấp thêm chi tiết không?"
+        };
+
+        // ==================== TAILWIND INIT ====================
+        function initTailwind() {
+            // Already using CDN
+        }
+
+        // ==================== CREATE NEW CHAT ====================
+        function newChat() {
+            const id = Date.now().toString();
+            conversations.unshift({
+                id: id,
+                title: "Cuộc trò chuyện mới",
+                messages: [],
+                timestamp: new Date()
+            });
+            currentConversationId = id;
+            renderHistory();
+            clearMessages();
+            document.getElementById("current-chat-title").textContent = "Cuộc trò chuyện mới";
+        }
+
+        // ==================== RENDER HISTORY ====================
+        function renderHistory() {
+            const container = document.getElementById("history-list");
+            container.innerHTML = "";
+            
+            conversations.forEach(conv => {
+                const div = document.createElement("div");
+                div.className = `px-5 py-4 rounded-3xl cursor-pointer hover:bg-zinc-800 flex justify-between items-center ${conv.id === currentConversationId ? 'bg-zinc-800' : ''}`;
+                div.innerHTML = `
+                    <div class="flex-1 truncate">
+                        <div class="font-medium">${conv.title}</div>
+                        <div class="text-xs text-zinc-500">${conv.messages.length} tin nhắn</div>
+                    </div>
+                `;
+                div.onclick = () => loadConversation(conv.id);
+                container.appendChild(div);
+            });
+        }
+
+        function loadConversation(id) {
+            currentConversationId = id;
+            renderHistory();
+            
+            const conv = conversations.find(c => c.id === id);
+            if (!conv) return;
+            
+            document.getElementById("current-chat-title").textContent = conv.title;
+            clearMessages();
+            
+            const messagesContainer = document.getElementById("chat-messages");
+            conv.messages.forEach(msg => {
+                addMessageToUI(msg.role, msg.content);
+            });
+        }
+
+        // ==================== MESSAGES ====================
+        function addMessageToUI(role, content) {
+            const container = document.getElementById("chat-messages");
+            
+            const messageDiv = document.createElement("div");
+            messageDiv.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'} group`;
+            
+            if (role === 'user') {
+                messageDiv.innerHTML = `
+                    <div class="message-bubble user-bubble">
+                        ${content}
+                    </div>
+                `;
+            } else {
+                messageDiv.innerHTML = `
+                    <div class="flex gap-4 max-w-3xl">
+                        <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex-shrink-0 flex items-center justify-center text-xl">✨</div>
+                        <div class="message-bubble ai-bubble">
+                            ${content}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function clearMessages() {
+            document.getElementById("chat-messages").innerHTML = `
+                <div class="max-w-3xl mx-auto text-center pt-12">
+                    <div class="inline-flex items-center gap-2 bg-zinc-900 border border-blue-500/30 text-blue-400 text-sm px-6 py-3 rounded-3xl mb-8">
+                        <i class="fa-solid fa-sparkles"></i>
+                        <span>NEXUS Pro • Phiên bản 2.4.1</span>
+                    </div>
+                    <h1 class="title-font text-6xl font-bold tracking-tighter mb-4 bg-gradient-to-r from-white via-blue-300 to-purple-300 bg-clip-text text-transparent">
+                        Xin chào! Tôi là NEXUS
+                    </h1>
+                    <p class="text-xl text-zinc-400 max-w-md mx-auto">
+                        Trợ lý AI thông minh nhất Việt Nam.<br>
+                        Hỏi tôi bất cứ điều gì.
+                    </p>
+                </div>
+            `;
+        }
+
+        // ==================== SEND MESSAGE ====================
+        async function sendMessage() {
+            const input = document.getElementById("user-input");
+            const text = input.value.trim();
+            
+            if (!text) return;
+            
+            // Save to current conversation
+            if (!currentConversationId) {
+                newChat();
+            }
+            
+            const conv = conversations.find(c => c.id === currentConversationId);
+            conv.messages.push({ role: "user", content: text });
+            
+            // Add to UI
+            addMessageToUI("user", text);
+            input.value = "";
+            
+            // Update title if first message
+            if (conv.messages.length === 1) {
+                conv.title = text.substring(0, 35) + (text.length > 35 ? "..." : "");
+                document.getElementById("current-chat-title").textContent = conv.title;
+                renderHistory();
+            }
+            
+            // Show typing
+            const container = document.getElementById("chat-messages");
+            const typingDiv = document.createElement("div");
+            typingDiv.id = "typing-indicator";
+            typingDiv.className = "flex justify-start";
+            typingDiv.innerHTML = `
+                <div class="flex gap-4">
+                    <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex-shrink-0 flex items-center justify-center text-xl">✨</div>
+                    <div class="message-bubble ai-bubble typing">
+                        <div class="typing-dot" style="animation-delay: 0ms"></div>
+                        <div class="typing-dot" style="animation-delay: 150ms"></div>
+                        <div class="typing-dot" style="animation-delay: 300ms"></div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(typingDiv);
+            container.scrollTop = container.scrollHeight;
+            
+            // Simulate thinking time
+            await new Promise(resolve => setTimeout(resolve, 1200));
+            
+            // Remove typing
+            typingDiv.remove();
+            
+            // Generate response
+            let response = sampleResponses.default;
+            
+            const lowerText = text.toLowerCase();
+            if (lowerText.includes("chào") || lowerText.includes("hello")) {
+                response = "Xin chào! Rất vui được hỗ trợ bạn hôm nay. Bạn cần giúp gì nào?";
+            } else if (lowerText.includes("thời tiết") || lowerText.includes("mưa")) {
+                response = "Theo dữ liệu mới nhất, Hà Nội hôm nay khoảng 26-28°C, có khả năng mưa rải rác vào chiều. Bạn đang ở thành phố nào?";
+            } else if (lowerText.includes("bạn là ai")) {
+                response = "Tôi là NEXUS - trợ lý AI được xây dựng bởi đội ngũ đam mê công nghệ Việt Nam. Tôi có thể hỗ trợ bạn từ lập trình, viết lách, học tập đến tư vấn cuộc sống.";
+            }
+            
+            // Add AI response
+            conv.messages.push({ role: "assistant", content: response });
+            addMessageToUI("assistant", response);
+            renderHistory();
+        }
+
+        // ==================== TOOLS & MODALS ====================
+        function toggleSettings() {
+            document.getElementById("settings-modal").classList.toggle("hidden");
+        }
+        
+        function hideSettings() {
+            document.getElementById("settings-modal").classList.add("hidden");
+        }
+        
+        function showExamples() {
+            const prompts = [
+                "Viết một bài thơ về Hà Nội mùa thu",
+                "Giải thích thuyết tương đối cho học sinh lớp 9",
+                "Lập kế hoạch du lịch Đà Lạt 3 ngày",
+                "Phân tích cổ phiếu VCB gần đây",
+                "Viết CV xin việc lập trình viên",
+                "Gợi ý món ăn tối nay"
+            ];
+            
+            const container = document.getElementById("example-prompts");
+            container.innerHTML = "";
+            
+            prompts.forEach(prompt => {
+                const div = document.createElement("div");
+                div.className = "p-6 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-3xl cursor-pointer text-sm";
+                div.textContent = prompt;
+                div.onclick = () => {
+                    hideExamples();
+                    document.getElementById("user-input").value = prompt;
+                    sendMessage();
+                };
+                container.appendChild(div);
+            });
+            
+            document.getElementById("examples-modal").classList.remove("hidden");
+        }
+        
+        function hideExamples() {
+            document.getElementById("examples-modal").classList.add("hidden");
+        }
+        
+        function changeModel() {
+            currentModel = document.getElementById("model-select").value;
+            console.log("Đã chuyển sang mô hình:", currentModel);
+        }
+        
+        function useTool(el) {
+            const text = el.textContent.trim();
+            document.getElementById("user-input").value = `Sử dụng công cụ: ${text}`;
+            sendMessage();
+        }
+        
+        function toggleVoice() {
+            const messages = document.getElementById("chat-messages");
+            const notif = document.createElement("div");
+            notif.className = "fixed bottom-24 right-8 bg-zinc-800 text-white px-6 py-3 rounded-3xl shadow-2xl flex items-center gap-3 z-[200]";
+            notif.innerHTML = `🎤 <span>Chức năng giọng nói đang phát triển...</span>`;
+            document.body.appendChild(notif);
+            
+            setTimeout(() => {
+                notif.style.transition = "all 0.4s";
+                notif.style.opacity = "0";
+                setTimeout(() => notif.remove(), 400);
+            }, 2200);
+        }
+        
+        function clearAll() {
+            if (confirm("Xóa toàn bộ lịch sử?")) {
+                conversations = [];
+                renderHistory();
+                newChat();
+            }
+        }
+        
+        function toggleDarkMode() {
+            alert("Giao diện đã là Dark Mode đẹp nhất! ✨");
+        }
+
+        // ==================== PARTICLES BACKGROUND ====================
+        function createParticles() {
+            for (let i = 0; i < 35; i++) {
+                const particle = document.createElement("div");
+                particle.className = "particle";
+                
+                const size = Math.random() * 4 + 2;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.left = `${Math.random() * 100}vw`;
+                particle.style.background = `hsl(${Math.random()*60 + 200}, 80%, 70%)`;
+                particle.style.opacity = Math.random() * 0.4 + 0.2;
+                particle.style.animationDuration = `${Math.random() * 15 + 12}s`;
+                particle.style.animationDelay = `-${Math.random() * 15}s`;
+                
+                document.body.appendChild(particle);
+                
+                // Cleanup
+                setTimeout(() => {
+                    if (particle.parentNode) particle.parentNode.removeChild(particle);
+                }, 30000);
+            }
+        }
+
+        // ==================== KEYBOARD SHORTCUTS ====================
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "/" && document.getElementById("user-input") !== document.activeElement) {
+                e.preventDefault();
+                document.getElementById("user-input").focus();
+            }
+        });
+
+        // ==================== INITIALIZE ====================
+        function initializeApp() {
+            // Create first conversation
+            newChat();
+            
+            // Render some sample history
+            conversations.push({
+                id: "demo1",
+                title: "Học React.js",
+                messages: [{role:"user", content:"React là gì?"}],
+                timestamp: new Date(Date.now() - 3600000)
+            });
+            
+            renderHistory();
+            createParticles();
+            
+            // Auto focus input
+            setTimeout(() => {
+                document.getElementById("user-input").focus();
+            }, 800);
+            
+            console.log("%cNEXUS AI đã sẵn sàng! 🚀", "color:#60a5fa; font-size:14px; font-weight:bold");
+        }
+
+        // Start the app
+        window.onload = initializeApp;
+    </script>
+</body>
+</html>
